@@ -111,7 +111,8 @@ export class RunScene extends Phaser.Scene {
   private footstepTimer = 0;
   private debugSpeedMultiplier = 1;
   private inputLocked = false;
-  private paused = false;
+  private interactionCooldownUntil = 0;
+  private pauseMenuOpen = false;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keyA!: Phaser.Input.Keyboard.Key;
   private keyD!: Phaser.Input.Keyboard.Key;
@@ -128,7 +129,28 @@ export class RunScene extends Phaser.Scene {
     super('RunScene');
   }
 
+  private resetRuntimeState(): void {
+    this.currentNode = getDistrictNode(START_NODE_ID);
+    this.playerX = 320;
+    this.playerLane = 1;
+    this.targetPlayerY = 0;
+    this.laneYs = [];
+    this.laneSwitchXs = [];
+    this.exitX = 0;
+    this.worldObjects = [];
+    this.interactions = [];
+    this.currentNearby = null;
+    this.liveNpcs = [];
+    this.elapsedMs = 0;
+    this.footstepTimer = 0;
+    this.debugSpeedMultiplier = 1;
+    this.inputLocked = false;
+    this.interactionCooldownUntil = 0;
+    this.pauseMenuOpen = false;
+  }
+
   create(): void {
+    this.resetRuntimeState();
     this.progress = loadProgress();
     this.settings = cloneSettings(this.progress.settings);
     this.state = createRunState(this.progress);
@@ -574,30 +596,43 @@ export class RunScene extends Phaser.Scene {
 
     this.inputLocked = true;
     this.ui.setPrompt(null);
-
-    if (this.currentNearby.kind === 'event' || this.currentNearby.kind === 'ending') {
-      await this.handleEventInteraction(this.currentNearby.eventId!);
-    } else if (this.currentNearby.kind === 'branch') {
-      await this.handleBranch();
-    } else if (this.currentNearby.kind === 'npc') {
-      await this.handleAmbientNpc(this.currentNearby.npcId!);
+    try {
+      if (this.currentNearby.kind === 'event' || this.currentNearby.kind === 'ending') {
+        await this.handleEventInteraction(this.currentNearby.eventId!);
+      } else if (this.currentNearby.kind === 'branch') {
+        await this.handleBranch();
+      } else if (this.currentNearby.kind === 'npc') {
+        await this.handleAmbientNpc(this.currentNearby.npcId!);
+      }
+    } catch (error) {
+      console.error('interaction failed', error);
+    } finally {
+      this.inputLocked = false;
+      this.interactionCooldownUntil = this.time.now + 180;
+      if (this.sys.isActive()) {
+        this.refreshNearbyInteraction();
+      }
     }
-
-    this.inputLocked = false;
   }
 
   private async openPauseMenu(): Promise<void> {
-    this.paused = true;
+    this.pauseMenuOpen = true;
     setRuntimeMode('paused');
     audioManager.setPaused(true);
-    const choice = await this.ui.openPauseMenu(this.settings, (settings) => {
-      this.settings = cloneSettings(settings);
-      this.ui.setSettings(this.settings);
-      this.progress.settings = this.settings;
-      saveProgress(this.progress);
-      audioManager.applySettings(this.settings);
-    });
-    audioManager.setPaused(false);
+    let choice: 'resume' | 'restart' | 'title' = 'resume';
+    try {
+      choice = await this.ui.openPauseMenu(this.settings, (settings) => {
+        this.settings = cloneSettings(settings);
+        this.ui.setSettings(this.settings);
+        this.progress.settings = this.settings;
+        saveProgress(this.progress);
+        audioManager.applySettings(this.settings);
+      });
+    } catch (error) {
+      console.error('pause menu failed', error);
+    } finally {
+      audioManager.setPaused(false);
+    }
     if (choice === 'restart') {
       this.scene.stop('UIScene');
       this.scene.restart();
@@ -608,7 +643,8 @@ export class RunScene extends Phaser.Scene {
       this.scene.start('TitleScene');
       return;
     }
-    this.paused = false;
+    this.pauseMenuOpen = false;
+    this.interactionCooldownUntil = this.time.now + 180;
     setRuntimeMode('run');
   }
 
@@ -630,7 +666,7 @@ export class RunScene extends Phaser.Scene {
 
     return JSON.stringify({
       coordinateSystem: 'xは右に増加、laneは0が奥側。画面はプレイヤー追従。',
-      mode: this.paused ? 'paused' : 'run',
+      mode: this.pauseMenuOpen ? 'paused' : 'run',
       districtId: this.currentNode.id,
       player: {
         x: Math.round(this.playerX),
@@ -662,7 +698,7 @@ export class RunScene extends Phaser.Scene {
       }
     }
 
-    if (this.paused) {
+    if (this.pauseMenuOpen) {
       return;
     }
 
@@ -676,10 +712,12 @@ export class RunScene extends Phaser.Scene {
     if (!this.inputLocked) {
       this.handleMovement(delta);
       this.refreshNearbyInteraction();
+      const canInteractNow = this.time.now >= this.interactionCooldownUntil;
       if (
-        Phaser.Input.Keyboard.JustDown(this.keyE) ||
-        Phaser.Input.Keyboard.JustDown(this.keySpace) ||
-        Phaser.Input.Keyboard.JustDown(this.keyEnter)
+        canInteractNow &&
+        (Phaser.Input.Keyboard.JustDown(this.keyE) ||
+          Phaser.Input.Keyboard.JustDown(this.keySpace) ||
+          Phaser.Input.Keyboard.JustDown(this.keyEnter))
       ) {
         void this.interact();
       }

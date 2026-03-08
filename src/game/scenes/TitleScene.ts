@@ -13,10 +13,17 @@ export class TitleScene extends Phaser.Scene {
   private menuTexts: Phaser.GameObjects.Text[] = [];
   private settingsTexts: Phaser.GameObjects.Text[] = [];
   private upKey!: Phaser.Input.Keyboard.Key;
+  private altUpKey!: Phaser.Input.Keyboard.Key;
   private downKey!: Phaser.Input.Keyboard.Key;
+  private altDownKey!: Phaser.Input.Keyboard.Key;
   private leftKey!: Phaser.Input.Keyboard.Key;
+  private altLeftKey!: Phaser.Input.Keyboard.Key;
   private rightKey!: Phaser.Input.Keyboard.Key;
+  private altRightKey!: Phaser.Input.Keyboard.Key;
   private confirmKey!: Phaser.Input.Keyboard.Key;
+  private interactKey!: Phaser.Input.Keyboard.Key;
+  private spaceKey!: Phaser.Input.Keyboard.Key;
+  private cancelKey!: Phaser.Input.Keyboard.Key;
 
   constructor() {
     super('TitleScene');
@@ -24,6 +31,10 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     this.progress = loadProgress();
+    this.selectedIndex = 0;
+    this.inSettings = false;
+    this.menuTexts = [];
+    this.settingsTexts = [];
     setRuntimeMode('title');
 
     const params = new URLSearchParams(window.location.search);
@@ -88,7 +99,7 @@ export class TitleScene extends Phaser.Scene {
       this.add.text(730, 344, '', { fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif', fontSize: '24px', color: '#f4fbff' }),
       this.add.text(730, 386, '', { fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif', fontSize: '24px', color: '#f4fbff' }),
       this.add.text(730, 428, '', { fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif', fontSize: '24px', color: '#f4fbff' }),
-      this.add.text(730, 486, 'Enter で戻る', {
+      this.add.text(730, 486, 'E / Space / Enter で戻る', {
         fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
         fontSize: '18px',
         color: '#8fb4ca',
@@ -127,10 +138,17 @@ export class TitleScene extends Phaser.Scene {
     );
 
     this.upKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
+    this.altUpKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W);
     this.downKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
+    this.altDownKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S);
     this.leftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
+    this.altLeftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.A);
     this.rightKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
+    this.altRightKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D);
     this.confirmKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
+    this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    this.cancelKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
 
     this.refreshMenu();
     this.refreshSettings();
@@ -198,39 +216,63 @@ export class TitleScene extends Phaser.Scene {
     this.refreshSettings();
   }
 
+  private isConfirmPressed(): boolean {
+    return (
+      Phaser.Input.Keyboard.JustDown(this.confirmKey) ||
+      Phaser.Input.Keyboard.JustDown(this.interactKey) ||
+      Phaser.Input.Keyboard.JustDown(this.spaceKey)
+    );
+  }
+
+  private isUpPressed(): boolean {
+    return Phaser.Input.Keyboard.JustDown(this.upKey) || Phaser.Input.Keyboard.JustDown(this.altUpKey);
+  }
+
+  private isDownPressed(): boolean {
+    return Phaser.Input.Keyboard.JustDown(this.downKey) || Phaser.Input.Keyboard.JustDown(this.altDownKey);
+  }
+
+  private isLeftPressed(): boolean {
+    return Phaser.Input.Keyboard.JustDown(this.leftKey) || Phaser.Input.Keyboard.JustDown(this.altLeftKey);
+  }
+
+  private isRightPressed(): boolean {
+    return Phaser.Input.Keyboard.JustDown(this.rightKey) || Phaser.Input.Keyboard.JustDown(this.altRightKey);
+  }
+
   update(): void {
     if (!this.inSettings) {
-      if (Phaser.Input.Keyboard.JustDown(this.upKey)) {
+      if (this.isUpPressed()) {
         this.selectedIndex = (this.selectedIndex + this.menuTexts.length - 1) % this.menuTexts.length;
         audioManager.playUiMove();
         this.refreshMenu();
       }
-      if (Phaser.Input.Keyboard.JustDown(this.downKey)) {
+      if (this.isDownPressed()) {
         this.selectedIndex = (this.selectedIndex + 1) % this.menuTexts.length;
         audioManager.playUiMove();
         this.refreshMenu();
       }
-      if (Phaser.Input.Keyboard.JustDown(this.confirmKey)) {
+      if (this.isConfirmPressed()) {
         this.confirmSelection();
       }
       return;
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.upKey)) {
+    if (this.isUpPressed()) {
       this.selectedIndex = (this.selectedIndex + 4) % 5;
       this.refreshSettings();
     }
-    if (Phaser.Input.Keyboard.JustDown(this.downKey)) {
+    if (this.isDownPressed()) {
       this.selectedIndex = (this.selectedIndex + 1) % 5;
       this.refreshSettings();
     }
-    if (Phaser.Input.Keyboard.JustDown(this.leftKey)) {
+    if (this.isLeftPressed()) {
       this.applyAdjustment(-1);
     }
-    if (Phaser.Input.Keyboard.JustDown(this.rightKey)) {
+    if (this.isRightPressed()) {
       this.applyAdjustment(1);
     }
-    if (Phaser.Input.Keyboard.JustDown(this.confirmKey)) {
+    if (Phaser.Input.Keyboard.JustDown(this.cancelKey) || this.isConfirmPressed()) {
       this.inSettings = false;
       this.selectedIndex = 0;
       this.refreshMenu();

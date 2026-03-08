@@ -22,6 +22,7 @@ type ModalState =
       title: string;
       body: string;
       revealed: number;
+      instant: boolean;
       resolve: () => void;
     }
   | {
@@ -56,22 +57,55 @@ export class UIScene extends Phaser.Scene {
   private modalState: ModalState | null = null;
   private settings: SettingsState | null = null;
   private ready = false;
+  private modalAcceptsInputAt = 0;
+  private modalNeedsRelease = false;
   private locationTimer = 0;
   private currentPrompt: string | null = null;
   private pendingLocation: { title: string; subtitle: string } | null = null;
   private pendingStatus: string | null = null;
   private pendingProgress: { label: string; ratio: number } | null = null;
-  private confirmKey!: Phaser.Input.Keyboard.Key;
   private upKey!: Phaser.Input.Keyboard.Key;
+  private altUpKey!: Phaser.Input.Keyboard.Key;
   private downKey!: Phaser.Input.Keyboard.Key;
+  private altDownKey!: Phaser.Input.Keyboard.Key;
   private leftKey!: Phaser.Input.Keyboard.Key;
+  private altLeftKey!: Phaser.Input.Keyboard.Key;
   private rightKey!: Phaser.Input.Keyboard.Key;
+  private altRightKey!: Phaser.Input.Keyboard.Key;
+  private confirmKey!: Phaser.Input.Keyboard.Key;
+  private interactKey!: Phaser.Input.Keyboard.Key;
+  private spaceKey!: Phaser.Input.Keyboard.Key;
+  private cancelKey!: Phaser.Input.Keyboard.Key;
 
   constructor() {
     super('UIScene');
   }
 
+  private ensureModalOptionCount(count: number): void {
+    while (this.modalOptions.length < count) {
+      const index = this.modalOptions.length;
+      const option = this.add
+        .text(240, 528 + index * 34, '', {
+          fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+          fontSize: '20px',
+          color: '#b0cadd',
+        })
+        .setInteractive({ useHandCursor: true })
+        .on('pointerover', () => this.hoverModalOption(index))
+        .on('pointerdown', () => this.clickModalOption(index))
+        .setDepth(121)
+        .setVisible(false);
+      this.modalOptions.push(option);
+    }
+  }
+
   create(): void {
+    this.modalOptions = [];
+    this.modalState = null;
+    this.ready = false;
+    this.modalAcceptsInputAt = 0;
+    this.modalNeedsRelease = false;
+
     this.promptText = this.add
       .text(56, 660, '', {
         fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
@@ -108,13 +142,19 @@ export class UIScene extends Phaser.Scene {
       .setDepth(100);
 
     this.modalPanel = this.add.rectangle(640, 504, 920, 218, 0x08111a, 0.9).setStrokeStyle(2, 0x7fd5ff);
-    this.modalPanel.setDepth(120).setVisible(false);
+    this.modalPanel
+      .setDepth(120)
+      .setVisible(false)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.advanceDialogueWithPointer());
     this.modalTitle = this.add
       .text(220, 410, '', {
         fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
         fontSize: '26px',
         color: '#f6fbff',
       })
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.advanceDialogueWithPointer())
       .setDepth(121)
       .setVisible(false);
     this.modalBody = this.add
@@ -125,23 +165,12 @@ export class UIScene extends Phaser.Scene {
         wordWrap: { width: 780 },
         lineSpacing: 6,
       })
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.advanceDialogueWithPointer())
       .setDepth(121)
       .setVisible(false);
 
-    for (let index = 0; index < 5; index += 1) {
-      const option = this.add
-        .text(240, 528 + index * 34, '', {
-          fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
-          fontSize: '20px',
-          color: '#b0cadd',
-        })
-        .setInteractive({ useHandCursor: true })
-        .on('pointerover', () => this.hoverModalOption(index))
-        .on('pointerdown', () => this.clickModalOption(index))
-        .setDepth(121)
-        .setVisible(false);
-      this.modalOptions.push(option);
-    }
+    this.ensureModalOptionCount(5);
 
     this.progressPanel = this.add.rectangle(640, 118, 340, 42, 0x08111a, 0.82).setStrokeStyle(2, 0x4fc6ea);
     this.progressPanel.setDepth(110).setVisible(false);
@@ -156,11 +185,18 @@ export class UIScene extends Phaser.Scene {
     this.progressFill = this.add.rectangle(500, 122, 0, 10, 0x67e6ff, 0.95).setOrigin(0, 0.5).setDepth(111);
     this.progressFill.setVisible(false);
 
-    this.confirmKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
     this.upKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
+    this.altUpKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W);
     this.downKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
+    this.altDownKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S);
     this.leftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
+    this.altLeftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.A);
     this.rightKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
+    this.altRightKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D);
+    this.confirmKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
+    this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+    this.cancelKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
     this.ready = true;
 
     if (this.currentPrompt) {
@@ -175,6 +211,14 @@ export class UIScene extends Phaser.Scene {
     if (this.pendingProgress) {
       this.setProgress(this.pendingProgress.label, this.pendingProgress.ratio);
     }
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.ready = false;
+      this.modalState = null;
+      this.modalOptions = [];
+      this.modalAcceptsInputAt = 0;
+      this.modalNeedsRelease = false;
+    });
   }
 
   setSettings(settings: SettingsState): void {
@@ -239,13 +283,15 @@ export class UIScene extends Phaser.Scene {
     this.progressFill.setVisible(false);
   }
 
-  async showDialogue(title: string, lines: string[]): Promise<void> {
+  async showDialogue(title: string, lines: string[], instant = true): Promise<void> {
+    const body = lines.join('\n');
     return new Promise((resolve) => {
       this.openModal({
         kind: 'dialogue',
         title,
-        body: lines.join('\n'),
-        revealed: 0,
+        body,
+        revealed: instant ? body.length : 0,
+        instant,
         resolve,
       });
     });
@@ -333,14 +379,21 @@ export class UIScene extends Phaser.Scene {
 
   private openModal(modalState: ModalState): void {
     this.modalState = modalState;
+    this.modalAcceptsInputAt = this.time.now + 120;
+    this.modalNeedsRelease = true;
     this.modalPanel.setVisible(true);
     this.modalTitle.setText(modalState.title).setVisible(true);
-    this.modalBody.setText(modalState.body).setVisible(true);
+    this.modalBody
+      .setText(
+        modalState.kind === 'dialogue' ? modalState.body.slice(0, Math.floor(modalState.revealed)) : modalState.body,
+      )
+      .setVisible(true);
     this.renderModalOptions();
   }
 
   private closeModal(): void {
     this.modalState = null;
+    this.modalNeedsRelease = false;
     this.modalPanel.setVisible(false);
     this.modalTitle.setVisible(false);
     this.modalBody.setVisible(false);
@@ -358,6 +411,7 @@ export class UIScene extends Phaser.Scene {
 
     const modalState = this.modalState;
     const entries = modalState.kind === 'choice' ? modalState.options : modalState.items;
+    this.ensureModalOptionCount(entries.length);
     const selectedIndex = modalState.selected;
     entries.forEach((entry, index) => {
       const label =
@@ -370,7 +424,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   private hoverModalOption(index: number): void {
-    if (!this.modalState || this.modalState.kind === 'dialogue') {
+    if (!this.modalState || this.modalState.kind === 'dialogue' || !this.canAcceptModalInput()) {
       return;
     }
     this.modalState.selected = index;
@@ -378,7 +432,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   private clickModalOption(index: number): void {
-    if (!this.modalState || this.modalState.kind === 'dialogue') {
+    if (!this.modalState || this.modalState.kind === 'dialogue' || !this.canAcceptModalInput()) {
       return;
     }
     this.modalState.selected = index;
@@ -402,6 +456,115 @@ export class UIScene extends Phaser.Scene {
     }
   }
 
+  private canAcceptModalInput(): boolean {
+    return this.time.now >= this.modalAcceptsInputAt;
+  }
+
+  private advanceDialogue(): void {
+    if (!this.modalState || this.modalState.kind !== 'dialogue' || !this.canAcceptModalInput()) {
+      return;
+    }
+    if (this.modalState.revealed < this.modalState.body.length) {
+      this.modalState.revealed = this.modalState.body.length;
+      this.modalBody.setText(this.modalState.body);
+      return;
+    }
+
+    const resolve = this.modalState.resolve;
+    this.closeModal();
+    resolve();
+  }
+
+  private advanceDialogueWithPointer(): void {
+    this.advanceDialogue();
+  }
+
+  private moveSelection(offset: -1 | 1): void {
+    if (!this.modalState || this.modalState.kind === 'dialogue') {
+      return;
+    }
+    const length = this.modalState.kind === 'choice' ? this.modalState.options.length : this.modalState.items.length;
+    this.modalState.selected = (this.modalState.selected + offset + length) % length;
+    audioManager.playUiMove();
+    this.renderModalOptions();
+  }
+
+  private confirmSelection(): void {
+    if (!this.modalState || this.modalState.kind === 'dialogue') {
+      return;
+    }
+    if (this.modalState.kind === 'choice') {
+      const resolve = this.modalState.resolve;
+      const selectedId = this.modalState.options[this.modalState.selected].id;
+      audioManager.playConfirm();
+      this.closeModal();
+      resolve(selectedId);
+      return;
+    }
+
+    const activeItem = this.modalState.items[this.modalState.selected];
+    if (!activeItem.adjust || ['resume', 'restart', 'title'].includes(activeItem.id)) {
+      const resolve = this.modalState.resolve;
+      audioManager.playConfirm();
+      this.closeModal();
+      resolve(activeItem.id);
+    }
+  }
+
+  private adjustMenu(direction: -1 | 1): void {
+    if (!this.modalState || this.modalState.kind !== 'menu') {
+      return;
+    }
+    const activeItem = this.modalState.items[this.modalState.selected];
+    if (!activeItem.adjust) {
+      return;
+    }
+    activeItem.adjust(direction);
+    audioManager.playUiMove();
+    this.renderModalOptions();
+  }
+
+  private isConfirmPressed(): boolean {
+    return (
+      Phaser.Input.Keyboard.JustDown(this.confirmKey) ||
+      Phaser.Input.Keyboard.JustDown(this.interactKey) ||
+      Phaser.Input.Keyboard.JustDown(this.spaceKey)
+    );
+  }
+
+  private isUpPressed(): boolean {
+    return Phaser.Input.Keyboard.JustDown(this.upKey) || Phaser.Input.Keyboard.JustDown(this.altUpKey);
+  }
+
+  private isDownPressed(): boolean {
+    return Phaser.Input.Keyboard.JustDown(this.downKey) || Phaser.Input.Keyboard.JustDown(this.altDownKey);
+  }
+
+  private isLeftPressed(): boolean {
+    return Phaser.Input.Keyboard.JustDown(this.leftKey) || Phaser.Input.Keyboard.JustDown(this.altLeftKey);
+  }
+
+  private isRightPressed(): boolean {
+    return Phaser.Input.Keyboard.JustDown(this.rightKey) || Phaser.Input.Keyboard.JustDown(this.altRightKey);
+  }
+
+  private hasModalControlKeyHeld(): boolean {
+    return (
+      this.upKey.isDown ||
+      this.altUpKey.isDown ||
+      this.downKey.isDown ||
+      this.altDownKey.isDown ||
+      this.leftKey.isDown ||
+      this.altLeftKey.isDown ||
+      this.rightKey.isDown ||
+      this.altRightKey.isDown ||
+      this.confirmKey.isDown ||
+      this.interactKey.isDown ||
+      this.spaceKey.isDown ||
+      this.cancelKey.isDown
+    );
+  }
+
   update(_time: number, delta: number): void {
     if (this.locationTimer > 0) {
       this.locationTimer -= delta;
@@ -415,68 +578,61 @@ export class UIScene extends Phaser.Scene {
     }
 
     if (this.modalState.kind === 'dialogue') {
-      const revealSpeed = DIALOGUE_REVEAL_MS[this.settings?.textSpeed ?? 'standard'];
-      this.modalState.revealed = Math.min(
-        this.modalState.body.length,
-        this.modalState.revealed + delta / revealSpeed,
-      );
-      this.modalBody.setText(this.modalState.body.slice(0, Math.floor(this.modalState.revealed)));
-      if (Phaser.Input.Keyboard.JustDown(this.confirmKey)) {
-        if (this.modalState.revealed < this.modalState.body.length) {
-          this.modalState.revealed = this.modalState.body.length;
-          this.modalBody.setText(this.modalState.body);
-        } else {
-          const resolve = this.modalState.resolve;
-          this.closeModal();
-          resolve();
-        }
+      if (!this.modalState.instant && this.modalState.revealed < this.modalState.body.length) {
+        const revealSpeed = DIALOGUE_REVEAL_MS[this.settings?.textSpeed ?? 'standard'];
+        this.modalState.revealed = Math.min(
+          this.modalState.body.length,
+          this.modalState.revealed + delta / revealSpeed,
+        );
+        this.modalBody.setText(this.modalState.body.slice(0, Math.floor(this.modalState.revealed)));
+      }
+      if (this.canAcceptModalInput() && this.isConfirmPressed()) {
+        this.advanceDialogue();
       }
       return;
     }
 
-    const length = this.modalState.kind === 'choice' ? this.modalState.options.length : this.modalState.items.length;
-    if (Phaser.Input.Keyboard.JustDown(this.upKey)) {
-      this.modalState.selected = (this.modalState.selected - 1 + length) % length;
-      audioManager.playUiMove();
-      this.renderModalOptions();
+    if (!this.canAcceptModalInput()) {
+      return;
     }
-    if (Phaser.Input.Keyboard.JustDown(this.downKey)) {
-      this.modalState.selected = (this.modalState.selected + 1) % length;
-      audioManager.playUiMove();
-      this.renderModalOptions();
+
+    if (this.modalNeedsRelease) {
+      if (this.hasModalControlKeyHeld()) {
+        return;
+      }
+      this.modalNeedsRelease = false;
+    }
+
+    if (this.isUpPressed()) {
+      this.moveSelection(-1);
+      return;
+    }
+
+    if (this.isDownPressed()) {
+      this.moveSelection(1);
+      return;
     }
 
     if (this.modalState.kind === 'menu') {
-      const activeItem = this.modalState.items[this.modalState.selected];
-      if (activeItem.adjust && Phaser.Input.Keyboard.JustDown(this.leftKey)) {
-        activeItem.adjust(-1);
-        audioManager.playUiMove();
-        this.renderModalOptions();
+      if (Phaser.Input.Keyboard.JustDown(this.cancelKey)) {
+        const resolve = this.modalState.resolve;
+        audioManager.playConfirm();
+        this.closeModal();
+        resolve('resume');
+        return;
       }
-      if (activeItem.adjust && Phaser.Input.Keyboard.JustDown(this.rightKey)) {
-        activeItem.adjust(1);
-        audioManager.playUiMove();
-        this.renderModalOptions();
+      if (this.isLeftPressed()) {
+        this.adjustMenu(-1);
+        return;
+      }
+      if (this.isRightPressed()) {
+        this.adjustMenu(1);
+        return;
       }
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.confirmKey)) {
-      if (this.modalState.kind === 'choice') {
-        const resolve = this.modalState.resolve;
-        const selectedId = this.modalState.options[this.modalState.selected].id;
-        audioManager.playConfirm();
-        this.closeModal();
-        resolve(selectedId);
-        return;
-      }
-
-      const activeItem = this.modalState.items[this.modalState.selected];
-      if (!activeItem.adjust || ['resume', 'restart', 'title'].includes(activeItem.id)) {
-        const resolve = this.modalState.resolve;
-        audioManager.playConfirm();
-        this.closeModal();
-        resolve(activeItem.id);
-      }
+    if (this.isConfirmPressed()) {
+      this.confirmSelection();
     }
   }
 }

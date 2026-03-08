@@ -10,6 +10,8 @@ interface MemoSceneData {
 export class MemoScene extends Phaser.Scene {
   private memo!: NightMemo;
   private confirmKey!: Phaser.Input.Keyboard.Key;
+  private interactKey!: Phaser.Input.Keyboard.Key;
+  private spaceKey!: Phaser.Input.Keyboard.Key;
   private restartKey!: Phaser.Input.Keyboard.Key;
 
   constructor() {
@@ -75,18 +77,24 @@ export class MemoScene extends Phaser.Scene {
       fontSize: '18px',
       color: '#8eb2c7',
     });
-    this.add.text(214, 618, 'Enter でタイトルへ / R でもう一度歩く', {
+    this.add.text(214, 618, 'E / Space / Enter でタイトルへ / R でもう一度歩く', {
       fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
       fontSize: '18px',
       color: '#8eb2c7',
     });
 
     this.confirmKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
+    this.interactKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     this.restartKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.R);
   }
 
   update(): void {
-    if (Phaser.Input.Keyboard.JustDown(this.confirmKey)) {
+    if (
+      Phaser.Input.Keyboard.JustDown(this.confirmKey) ||
+      Phaser.Input.Keyboard.JustDown(this.interactKey) ||
+      Phaser.Input.Keyboard.JustDown(this.spaceKey)
+    ) {
       this.scene.start('TitleScene');
     }
     if (Phaser.Input.Keyboard.JustDown(this.restartKey)) {
