@@ -43,6 +43,12 @@ type ModalState =
     };
 
 export class UIScene extends Phaser.Scene {
+  private static readonly MODAL_WIDTH = 920;
+  private static readonly DIALOGUE_MODAL_HEIGHT = 218;
+  private static readonly SELECTION_MODAL_TOP = 328;
+  private static readonly SELECTION_ROW_HEIGHT = 34;
+  private static readonly SELECTION_MODAL_BOTTOM_PADDING = 40;
+
   private promptText!: Phaser.GameObjects.Text;
   private locationTitle!: Phaser.GameObjects.Text;
   private locationSubtitle!: Phaser.GameObjects.Text;
@@ -97,6 +103,27 @@ export class UIScene extends Phaser.Scene {
         .setVisible(false);
       this.modalOptions.push(option);
     }
+  }
+
+  private layoutModal(modalState: ModalState): void {
+    const isDialogue = modalState.kind === 'dialogue';
+    const optionCount = isDialogue ? 0 : modalState.kind === 'choice' ? modalState.options.length : modalState.items.length;
+    const panelHeight = isDialogue
+      ? UIScene.DIALOGUE_MODAL_HEIGHT
+      : Math.max(
+          UIScene.DIALOGUE_MODAL_HEIGHT,
+          160 + optionCount * UIScene.SELECTION_ROW_HEIGHT + UIScene.SELECTION_MODAL_BOTTOM_PADDING,
+        );
+    const panelTop = isDialogue ? 395 : UIScene.SELECTION_MODAL_TOP;
+    const panelCenterY = panelTop + panelHeight / 2;
+
+    this.modalPanel.setPosition(640, panelCenterY).setSize(UIScene.MODAL_WIDTH, panelHeight);
+    this.modalTitle.setPosition(220, panelTop + 15);
+    this.modalBody.setPosition(220, panelTop + 59);
+
+    this.modalOptions.forEach((option, index) => {
+      option.setPosition(240, panelTop + 133 + index * UIScene.SELECTION_ROW_HEIGHT);
+    });
   }
 
   create(): void {
@@ -283,7 +310,7 @@ export class UIScene extends Phaser.Scene {
     this.progressFill.setVisible(false);
   }
 
-  async showDialogue(title: string, lines: string[], instant = true): Promise<void> {
+  async showDialogue(title: string, lines: string[], instant = false): Promise<void> {
     const body = lines.join('\n');
     return new Promise((resolve) => {
       this.openModal({
@@ -381,6 +408,7 @@ export class UIScene extends Phaser.Scene {
     this.modalState = modalState;
     this.modalAcceptsInputAt = this.time.now + 120;
     this.modalNeedsRelease = true;
+    this.layoutModal(modalState);
     this.modalPanel.setVisible(true);
     this.modalTitle.setText(modalState.title).setVisible(true);
     this.modalBody
@@ -412,6 +440,7 @@ export class UIScene extends Phaser.Scene {
     const modalState = this.modalState;
     const entries = modalState.kind === 'choice' ? modalState.options : modalState.items;
     this.ensureModalOptionCount(entries.length);
+    this.layoutModal(modalState);
     const selectedIndex = modalState.selected;
     entries.forEach((entry, index) => {
       const label =

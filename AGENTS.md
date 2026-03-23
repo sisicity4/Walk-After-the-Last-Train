@@ -8,6 +8,7 @@
 - `src/game/data`: 今後の追加コンテンツを増やす主要編集点
 - `src/game/systems`: 純粋ロジック。テスト対象にしやすい層
 - `docs`: 企画・表現・ロードマップ
+- `docs/development-checklist.md`: 直近タスク、検証手順、Git / Vercel 運用メモ
 
 ## 主要スクリプト
 
@@ -44,3 +45,4 @@
 - Tone.js は `audio.ts` で遅延読み込みしているので、起動直後に直接触らない
 - 保存は `localStorage` の `shuden-igo:save-v1` を使う
 - 自動検証用に `?autostart=1&debugspeed=6` を付けるとタイトルを飛ばして高速で確認できる
+- 直近の運用ルールや確認項目は `docs/development-checklist.md` を先に見る
