@@ -18,6 +18,10 @@ function toDecibels(value: number): number {
 }
 
 class AudioManager {
+  private static readonly UI_MOVE_SAMPLE = '/assets/sfx/kenney-interface-sounds/ui-move.ogg';
+  private static readonly UI_CONFIRM_SAMPLE = '/assets/sfx/kenney-interface-sounds/ui-confirm.ogg';
+  private static readonly DOOR_CHIME_SAMPLE = '/assets/sfx/kenney-interface-sounds/door-chime.ogg';
+
   private tone: ToneModule | null = null;
   private ready = false;
   private started = false;
@@ -43,6 +47,10 @@ class AudioManager {
   private padIndex = 0;
   private pulseIndex = 0;
   private ambienceIndex = 0;
+  private currentSampleVolume = 0.6;
+  private uiMoveSample: HTMLAudioElement | null = null;
+  private uiConfirmSample: HTMLAudioElement | null = null;
+  private doorChimeSample: HTMLAudioElement | null = null;
 
   async unlock(settings: SettingsState): Promise<void> {
     if (this.disposed) {
@@ -58,6 +66,7 @@ class AudioManager {
       this.buildGraph();
     }
 
+    this.primeSampleBank();
     this.applySettings(settings);
 
     if (!this.started && this.tone.Transport.state !== 'started') {
@@ -108,6 +117,34 @@ class AudioManager {
 
     Tone.Transport.bpm.value = 78;
     this.ready = true;
+  }
+
+  private primeSampleBank(): void {
+    if (typeof Audio === 'undefined' || this.uiMoveSample) {
+      return;
+    }
+
+    const createSample = (src: string): HTMLAudioElement => {
+      const sample = new Audio(src);
+      sample.preload = 'auto';
+      sample.load();
+      return sample;
+    };
+
+    this.uiMoveSample = createSample(AudioManager.UI_MOVE_SAMPLE);
+    this.uiConfirmSample = createSample(AudioManager.UI_CONFIRM_SAMPLE);
+    this.doorChimeSample = createSample(AudioManager.DOOR_CHIME_SAMPLE);
+  }
+
+  private playSample(sample: HTMLAudioElement | null, fallback: () => void, volumeMultiplier = 1): void {
+    if (!sample || this.currentSampleVolume <= 0) {
+      fallback();
+      return;
+    }
+
+    const instance = sample.cloneNode() as HTMLAudioElement;
+    instance.volume = Math.max(0, Math.min(1, this.currentSampleVolume * volumeMultiplier));
+    void instance.play().catch(() => fallback());
   }
 
   private getActiveTheme() {
@@ -162,12 +199,14 @@ class AudioManager {
 
   applySettings(settings: SettingsState): void {
     if (!this.masterVolume || !this.musicVolume || !this.ambienceVolume || !this.sfxVolume) {
+      this.currentSampleVolume = settings.volumes.master * settings.volumes.sfx;
       return;
     }
     this.masterVolume.volume.value = toDecibels(settings.volumes.master);
     this.musicVolume.volume.value = toDecibels(settings.volumes.music);
     this.ambienceVolume.volume.value = toDecibels(settings.volumes.ambience);
     this.sfxVolume.volume.value = toDecibels(settings.volumes.sfx);
+    this.currentSampleVolume = settings.volumes.master * settings.volumes.sfx;
   }
 
   updateTheme(next: ThemeContext): void {
@@ -175,15 +214,21 @@ class AudioManager {
   }
 
   playUiMove(): void {
-    this.sparkleSynth?.triggerAttackRelease('C5', '16n', undefined, 0.18);
+    this.playSample(this.uiMoveSample, () => {
+      this.sparkleSynth?.triggerAttackRelease('C5', '16n', undefined, 0.18);
+    }, 0.65);
   }
 
   playConfirm(): void {
-    this.buskerSynth?.triggerAttackRelease(['A4', 'C5'], '16n', undefined, 0.25);
+    this.playSample(this.uiConfirmSample, () => {
+      this.buskerSynth?.triggerAttackRelease(['A4', 'C5'], '16n', undefined, 0.25);
+    });
   }
 
   playDoorChime(): void {
-    this.buskerSynth?.triggerAttackRelease(['E5', 'A5'], '8n', undefined, 0.28);
+    this.playSample(this.doorChimeSample, () => {
+      this.buskerSynth?.triggerAttackRelease(['E5', 'A5'], '8n', undefined, 0.28);
+    }, 0.9);
   }
 
   playFootstep(weather: WeatherState): void {

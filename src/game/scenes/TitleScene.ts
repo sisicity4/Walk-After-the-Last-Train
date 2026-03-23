@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 
+import { UI_FONT_FAMILY } from '../config';
 import { CONTROL_LINES, TITLE_COPY } from '../data/dialogue';
 import { setRuntimeMode } from '../runtimeDebug';
 import { audioManager } from '../systems/audio';
@@ -56,18 +57,18 @@ export class TitleScene extends Phaser.Scene {
     this.add.rectangle(640, 560, 1280, 12, 0x63dfff, 0.08);
 
     this.add.text(86, 86, '終電以後', {
-      fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+      fontFamily: UI_FONT_FAMILY,
       fontSize: '58px',
       color: '#f3f8ff',
     });
     this.add.text(90, 156, 'After the Last Train', {
-      fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+      fontFamily: UI_FONT_FAMILY,
       fontSize: '22px',
       color: '#7bcde7',
     });
 
     this.add.text(90, 220, TITLE_COPY.join('\n'), {
-      fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+      fontFamily: UI_FONT_FAMILY,
       fontSize: '24px',
       color: '#d3e4ef',
       lineSpacing: 8,
@@ -77,7 +78,7 @@ export class TitleScene extends Phaser.Scene {
     this.menuTexts = menuOptions.map((label, index) =>
       this.add
         .text(92, 394 + index * 40, label, {
-          fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+          fontFamily: UI_FONT_FAMILY,
           fontSize: '28px',
           color: '#89abc0',
         })
@@ -94,32 +95,32 @@ export class TitleScene extends Phaser.Scene {
     );
 
     this.settingsTexts = [
-      this.add.text(730, 260, '', { fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif', fontSize: '24px', color: '#f4fbff' }),
-      this.add.text(730, 302, '', { fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif', fontSize: '24px', color: '#f4fbff' }),
-      this.add.text(730, 344, '', { fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif', fontSize: '24px', color: '#f4fbff' }),
-      this.add.text(730, 386, '', { fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif', fontSize: '24px', color: '#f4fbff' }),
-      this.add.text(730, 428, '', { fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif', fontSize: '24px', color: '#f4fbff' }),
+      this.add.text(730, 260, '', { fontFamily: UI_FONT_FAMILY, fontSize: '24px', color: '#f4fbff' }),
+      this.add.text(730, 302, '', { fontFamily: UI_FONT_FAMILY, fontSize: '24px', color: '#f4fbff' }),
+      this.add.text(730, 344, '', { fontFamily: UI_FONT_FAMILY, fontSize: '24px', color: '#f4fbff' }),
+      this.add.text(730, 386, '', { fontFamily: UI_FONT_FAMILY, fontSize: '24px', color: '#f4fbff' }),
+      this.add.text(730, 428, '', { fontFamily: UI_FONT_FAMILY, fontSize: '24px', color: '#f4fbff' }),
       this.add.text(730, 486, 'E / Space / Enter で戻る', {
-        fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+        fontFamily: UI_FONT_FAMILY,
         fontSize: '18px',
         color: '#8fb4ca',
       }),
     ];
 
     this.add.text(730, 96, '操作', {
-      fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+      fontFamily: UI_FONT_FAMILY,
       fontSize: '28px',
       color: '#f4fbff',
     });
     this.add.text(730, 136, CONTROL_LINES.join('\n'), {
-      fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+      fontFamily: UI_FONT_FAMILY,
       fontSize: '18px',
       color: '#cbddea',
       lineSpacing: 10,
     });
 
     this.add.text(730, 548, `見た夜: ${this.progress.runsCompleted} 回`, {
-      fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+      fontFamily: UI_FONT_FAMILY,
       fontSize: '20px',
       color: '#f4fbff',
     });
@@ -129,7 +130,7 @@ export class TitleScene extends Phaser.Scene {
       582,
       memoPreview ? `前回: ${memoPreview.title}\n${memoPreview.lines[0]}` : '前回: まだ記録がありません。',
       {
-        fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+        fontFamily: UI_FONT_FAMILY,
         fontSize: '16px',
         color: '#92b6cb',
         wordWrap: { width: 430 },

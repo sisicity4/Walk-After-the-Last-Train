@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 
-import { DIALOGUE_REVEAL_MS } from '../config';
+import { DIALOGUE_REVEAL_MS, UI_FONT_FAMILY } from '../config';
 import { audioManager } from '../systems/audio';
 import type { SettingsState } from '../types';
 
@@ -92,7 +92,7 @@ export class UIScene extends Phaser.Scene {
       const index = this.modalOptions.length;
       const option = this.add
         .text(240, 528 + index * 34, '', {
-          fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+          fontFamily: UI_FONT_FAMILY,
           fontSize: '20px',
           color: '#b0cadd',
         })
@@ -135,7 +135,7 @@ export class UIScene extends Phaser.Scene {
 
     this.promptText = this.add
       .text(56, 660, '', {
-        fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+        fontFamily: UI_FONT_FAMILY,
         fontSize: '22px',
         color: '#f3fbff',
         backgroundColor: '#081119cc',
@@ -146,21 +146,21 @@ export class UIScene extends Phaser.Scene {
 
     this.locationTitle = this.add
       .text(56, 48, '', {
-        fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+        fontFamily: UI_FONT_FAMILY,
         fontSize: '32px',
         color: '#f2f7ff',
       })
       .setDepth(100);
     this.locationSubtitle = this.add
       .text(56, 88, '', {
-        fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+        fontFamily: UI_FONT_FAMILY,
         fontSize: '18px',
         color: '#98c7dd',
       })
       .setDepth(100);
     this.statusText = this.add
       .text(1030, 48, '', {
-        fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+        fontFamily: UI_FONT_FAMILY,
         fontSize: '18px',
         color: '#d9edf8',
         align: 'right',
@@ -176,7 +176,7 @@ export class UIScene extends Phaser.Scene {
       .on('pointerdown', () => this.advanceDialogueWithPointer());
     this.modalTitle = this.add
       .text(220, 410, '', {
-        fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+        fontFamily: UI_FONT_FAMILY,
         fontSize: '26px',
         color: '#f6fbff',
       })
@@ -186,7 +186,7 @@ export class UIScene extends Phaser.Scene {
       .setVisible(false);
     this.modalBody = this.add
       .text(220, 454, '', {
-        fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+        fontFamily: UI_FONT_FAMILY,
         fontSize: '22px',
         color: '#d7e7f0',
         wordWrap: { width: 780 },
@@ -203,7 +203,7 @@ export class UIScene extends Phaser.Scene {
     this.progressPanel.setDepth(110).setVisible(false);
     this.progressLabel = this.add
       .text(472, 104, '', {
-        fontFamily: 'Hiragino Sans, Noto Sans JP, sans-serif',
+        fontFamily: UI_FONT_FAMILY,
         fontSize: '18px',
         color: '#eff9ff',
       })

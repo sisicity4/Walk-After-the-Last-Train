@@ -45,6 +45,7 @@ npm run build
 - `src/game/rendering`: 図形ベースの背景・キャラクター描画
 - `docs`: デザイン、音響、アート、ロードマップ、既知課題
 - `docs/development-checklist.md`: 次の作業項目と運用チェックリスト
+- `docs/asset-sources.md`: 外部アセットの出典とライセンス
 
 ## 拡張案
 

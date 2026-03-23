@@ -2,6 +2,7 @@ import type { SettingsState } from './types';
 
 export const GAME_WIDTH = 1280;
 export const GAME_HEIGHT = 720;
+export const UI_FONT_FAMILY = '"Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif';
 export const PLAYER_BASE_SPEED = 128;
 export const PLAYER_FAST_SPEED = 176;
 export const INTERACTION_RADIUS = 110;

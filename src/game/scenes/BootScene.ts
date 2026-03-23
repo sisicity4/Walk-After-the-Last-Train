@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 
+import { UI_FONT_FAMILY } from '../config';
 import { setRuntimeMode } from '../runtimeDebug';
 
 export class BootScene extends Phaser.Scene {
@@ -8,6 +9,11 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      void document.fonts.load(`400 16px ${UI_FONT_FAMILY}`);
+      void document.fonts.load(`700 16px ${UI_FONT_FAMILY}`);
+    }
+
     const graphics = this.add.graphics();
     graphics.fillStyle(0xffffff, 1);
     graphics.fillRect(0, 0, 2, 6);

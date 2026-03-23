@@ -9,6 +9,7 @@
 - `src/game/systems`: 純粋ロジック。テスト対象にしやすい層
 - `docs`: 企画・表現・ロードマップ
 - `docs/development-checklist.md`: 直近タスク、検証手順、Git / Vercel 運用メモ
+- `docs/asset-sources.md`: 外部アセットの出典、ライセンス、実装先
 
 ## 主要スクリプト
 
